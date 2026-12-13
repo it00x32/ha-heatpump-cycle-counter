@@ -208,6 +208,40 @@ class TestHeatPumpCycleDetector(unittest.TestCase):
         self.assertEqual(det.state.starts_today, 0)
         self.assertEqual(det.state.starts_total, 1)
 
+    def test_rolling_average_durations_24h_and_7d(self) -> None:
+        det = HeatPumpCycleDetector(DetectorConfig())
+        # Cycle 1: 8 days ago (40 min) -> should be pruned once current cycle ends
+        t_8d = self.t0 - timedelta(days=8)
+        det.update_temperature(32.0, t_8d)
+        det.update_temperature(26.0, t_8d + timedelta(minutes=40))
+
+        # Cycle 2: 3 days ago (60 min) -> included in 7d, excluded from 24h
+        t_3d = self.t0 - timedelta(days=3)
+        det.update_temperature(32.0, t_3d)
+        det.update_temperature(26.0, t_3d + timedelta(minutes=60))
+
+        # Cycle 3: 2 hours ago (30 min) -> included in both 24h and 7d
+        t_2h = self.t0 - timedelta(hours=2)
+        det.update_temperature(32.0, t_2h)
+        det.update_temperature(26.0, t_2h + timedelta(minutes=30))
+
+        # Cycle 4: now (50 min) -> included in both 24h and 7d
+        det.update_temperature(32.0, self.t0)
+        det.update_temperature(26.0, self.t0 + timedelta(minutes=50))
+
+        # 24h avg = (30 + 50) / 2 = 40.0 min
+        self.assertEqual(det.state.avg_cycle_duration_24h_min, 40.0)
+        # 7d avg = (60 + 30 + 50) / 3 = 46.7 min (8-day-old cycle pruned)
+        self.assertEqual(det.state.avg_cycle_duration_7d_min, 46.7)
+        self.assertEqual(len(det.state.completed_cycles), 3)
+
+        # Verify export & restore preserves exact averages
+        exported = det.export_completed_cycles()
+        det2 = HeatPumpCycleDetector(DetectorConfig())
+        det2.restore_completed_cycles(exported, self.t0 + timedelta(minutes=50))
+        self.assertEqual(det2.state.avg_cycle_duration_24h_min, 40.0)
+        self.assertEqual(det2.state.avg_cycle_duration_7d_min, 46.7)
+
 
 if __name__ == "__main__":
     unittest.main()

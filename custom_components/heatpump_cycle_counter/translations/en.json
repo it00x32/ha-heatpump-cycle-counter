@@ -129,6 +129,12 @@
       "last_cycle_duration": {
         "name": "Last cycle duration"
       },
+      "avg_cycle_duration_24h": {
+        "name": "Average cycle duration (24h)"
+      },
+      "avg_cycle_duration_7d": {
+        "name": "Average cycle duration (7d)"
+      },
       "last_start_time": {
         "name": "Last start"
       }

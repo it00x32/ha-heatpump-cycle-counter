@@ -129,6 +129,12 @@
       "last_cycle_duration": {
         "name": "Letzte Taktlaufzeit"
       },
+      "avg_cycle_duration_24h": {
+        "name": "Ø Taktlaufzeit (24h)"
+      },
+      "avg_cycle_duration_7d": {
+        "name": "Ø Taktlaufzeit (7 Tage)"
+      },
       "last_start_time": {
         "name": "Letzter Start"
       }

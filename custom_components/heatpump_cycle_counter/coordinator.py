@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 import logging
 from typing import Any
 
@@ -13,6 +13,7 @@ from homeassistant.core import Event, HomeAssistant, State, callback
 from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_change,
+    async_track_time_interval,
 )
 from homeassistant.util import dt as dt_util
 
@@ -169,6 +170,12 @@ class HeatPumpCycleCoordinator:
                 self.hass, self._handle_midnight, hour=0, minute=0, second=1
             )
         )
+        self._unsub_callbacks.append(
+            async_track_time_interval(
+                self.hass, self._handle_rolling_refresh, timedelta(minutes=15)
+            )
+        )
+        self.detector.refresh_rolling_averages(now)
         self._notify_listeners()
 
     @callback
@@ -180,7 +187,14 @@ class HeatPumpCycleCoordinator:
 
     @callback
     def _handle_midnight(self, now: datetime) -> None:
-        if self.detector.check_daily_reset(now):
+        changed = self.detector.check_daily_reset(now)
+        changed = self.detector.refresh_rolling_averages(now) or changed
+        if changed:
+            self._notify_listeners()
+
+    @callback
+    def _handle_rolling_refresh(self, now: datetime) -> None:
+        if self.detector.refresh_rolling_averages(now):
             self._notify_listeners()
 
     @callback

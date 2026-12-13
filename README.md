@@ -37,6 +37,8 @@ Pro konfigurierter Wärmepumpe wird ein Gerät mit folgenden Entitäten angelegt
 | `sensor.<name>_heating_starts_today` | Counter (`total_increasing`) | Heiz-Starts heute |
 | `sensor.<name>_dhw_starts_today` | Counter (`total_increasing`) | Warmwasser-Starts heute |
 | `sensor.<name>_last_cycle_duration` | Duration (`min`) | Dauer des letzten abgeschlossenen Takts |
+| `sensor.<name>_avg_cycle_duration_24h` | Duration (`min`) | Durchschnittliche Taktlaufzeit der letzten 24 Stunden |
+| `sensor.<name>_avg_cycle_duration_7d` | Duration (`min`) | Durchschnittliche Taktlaufzeit der letzten 7 Tage |
 | `sensor.<name>_last_start_time` | Timestamp | Zeitpunkt des letzten Starts |
 
 ## Installation

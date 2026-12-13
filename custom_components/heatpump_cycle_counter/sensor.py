@@ -111,6 +111,24 @@ SENSOR_DESCRIPTIONS: tuple[HeatPumpSensorDescription, ...] = (
         restore_attr="last_cycle_duration_min",
     ),
     HeatPumpSensorDescription(
+        key="avg_cycle_duration_24h",
+        translation_key="avg_cycle_duration_24h",
+        icon="mdi:chart-timeline-variant",
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        value_fn=lambda s: s.avg_cycle_duration_24h_min,
+    ),
+    HeatPumpSensorDescription(
+        key="avg_cycle_duration_7d",
+        translation_key="avg_cycle_duration_7d",
+        icon="mdi:calendar-week",
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        value_fn=lambda s: s.avg_cycle_duration_7d_min,
+    ),
+    HeatPumpSensorDescription(
         key="last_start_time",
         translation_key="last_start_time",
         icon="mdi:clock-start",
@@ -159,6 +177,15 @@ class HeatPumpCycleSensor(RestoreSensor):
     def native_value(self) -> Any:
         return self.entity_description.value_fn(self._coordinator.detector.state)
 
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        if self.entity_description.key == "avg_cycle_duration_7d":
+            return {
+                "cycle_count_7d": len(self._coordinator.detector.state.completed_cycles),
+                "recent_cycles": self._coordinator.detector.export_completed_cycles(),
+            }
+        return None
+
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
 
@@ -184,6 +211,15 @@ class HeatPumpCycleSensor(RestoreSensor):
                         setattr(self._coordinator.detector.state, restore_attr, val)
                     except (ValueError, TypeError):
                         pass
+
+        elif self.entity_description.key == "avg_cycle_duration_7d":
+            last_state = await self.async_get_last_state()
+            if last_state is not None:
+                recent = last_state.attributes.get("recent_cycles")
+                if isinstance(recent, list):
+                    self._coordinator.detector.restore_completed_cycles(
+                        recent, dt_util.now()
+                    )
 
         elif self.entity_description.key == "last_start_time":
             last_state = await self.async_get_last_state()

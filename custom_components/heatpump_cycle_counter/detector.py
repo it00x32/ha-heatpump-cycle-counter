@@ -69,6 +69,9 @@ class DetectorState:
     current_cycle_is_dhw: bool = False
 
     last_cycle_duration_min: float | None = None
+    avg_cycle_duration_24h_min: float | None = None
+    avg_cycle_duration_7d_min: float | None = None
+    completed_cycles: list[tuple[datetime, float]] = field(default_factory=list)
     last_cycle_end: datetime | None = None
     last_cycle_mode: str | None = None
     last_cycle_peak_temp: float | None = None
@@ -212,7 +215,10 @@ class HeatPumpCycleDetector:
             if end_ts < self.state.current_cycle_start:
                 end_ts = now
             dur_min = max(0.0, (end_ts - self.state.current_cycle_start).total_seconds() / 60.0)
-            self.state.last_cycle_duration_min = round(dur_min, 1)
+            dur_rounded = round(dur_min, 1)
+            self.state.last_cycle_duration_min = dur_rounded
+            self.state.completed_cycles.append((end_ts, dur_rounded))
+            self.refresh_rolling_averages(end_ts)
 
         self.state.last_cycle_end = end_ts
         self.state.last_cycle_mode = self.state.mode
@@ -338,6 +344,58 @@ class HeatPumpCycleDetector:
             return changed
 
         return changed
+
+    def refresh_rolling_averages(self, now: datetime) -> bool:
+        """Prune cycles older than 7 days and recompute 24h and 7d average durations."""
+        cutoff_7d = now - timedelta(days=7)
+        cutoff_24h = now - timedelta(hours=24)
+
+        self.state.completed_cycles = [
+            (ts, dur) for ts, dur in self.state.completed_cycles if ts >= cutoff_7d
+        ]
+
+        durs_7d = [dur for _, dur in self.state.completed_cycles]
+        durs_24h = [dur for ts, dur in self.state.completed_cycles if ts >= cutoff_24h]
+
+        new_7d = round(sum(durs_7d) / len(durs_7d), 1) if durs_7d else None
+        new_24h = round(sum(durs_24h) / len(durs_24h), 1) if durs_24h else None
+
+        changed = (
+            new_7d != self.state.avg_cycle_duration_7d_min
+            or new_24h != self.state.avg_cycle_duration_24h_min
+        )
+        self.state.avg_cycle_duration_7d_min = new_7d
+        self.state.avg_cycle_duration_24h_min = new_24h
+        return changed
+
+    def export_completed_cycles(self) -> list[dict[str, float | str]]:
+        """Serialize recent completed cycles for state restoration across restarts."""
+        return [
+            {"end": ts.isoformat(), "duration_min": dur}
+            for ts, dur in self.state.completed_cycles
+        ]
+
+    def restore_completed_cycles(
+        self, items: list[dict[str, object]], now: datetime
+    ) -> None:
+        """Restore completed cycles from persisted attributes and recompute averages."""
+        restored: list[tuple[datetime, float]] = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            end_raw = item.get("end")
+            dur_raw = item.get("duration_min")
+            if not isinstance(end_raw, str) or dur_raw is None:
+                continue
+            try:
+                ts = datetime.fromisoformat(end_raw)
+                dur = float(dur_raw)  # type: ignore[arg-type]
+            except (ValueError, TypeError):
+                continue
+            restored.append((ts, dur))
+        if restored:
+            self.state.completed_cycles = restored
+            self.refresh_rolling_averages(now)
 
     def reset_counters(self, now: datetime) -> None:
         """Reset all start counters to zero."""
