@@ -1,0 +1,137 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Heat Pump Cycle Counter",
+        "description": "Select the flow temperature sensor and optional power sensor to detect heat pump compressor starts.",
+        "data": {
+          "name": "Name",
+          "flow_temp_entity": "Flow temperature sensor",
+          "detection_mode": "Temperature detection mode",
+          "power_entity": "Power sensor (optional)",
+          "power_mode": "Power sensor usage"
+        }
+      },
+      "thresholds": {
+        "title": "Detection thresholds",
+        "description": "Configure the thresholds for start/stop detection and domestic hot water classification.",
+        "data": {
+          "temp_on": "Start temperature (≥)",
+          "temp_off": "Stop temperature (≤)",
+          "delta_rise": "Temperature rise to trigger start (ΔT)",
+          "delta_fall": "Temperature drop to trigger stop (ΔT)",
+          "setpoint_entity": "Flow temperature setpoint sensor",
+          "setpoint_offset_on": "Offset above setpoint for start",
+          "setpoint_offset_off": "Offset below setpoint for stop",
+          "power_on_w": "Power threshold for start (W / ΔW)",
+          "power_off_w": "Power threshold for stop (W / ΔW)",
+          "dhw_enabled": "Classify Domestic Hot Water (DHW) cycles",
+          "dhw_temp_threshold": "DHW temperature threshold (≥)",
+          "min_pause_minutes": "Minimum pause between cycles (debounce)"
+        }
+      }
+    },
+    "error": {
+      "sensor_required": "Please select at least a flow temperature or a power sensor.",
+      "flow_temp_required": "A flow temperature sensor is required for this mode.",
+      "power_entity_required": "Please select a power sensor or set power usage to 'Disabled'.",
+      "temp_on_must_exceed_off": "Start temperature must be higher than stop temperature.",
+      "power_on_must_exceed_off": "Start power threshold must be higher than stop power threshold."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure Heat Pump Cycle Counter",
+        "description": "Update source sensors and detection modes.",
+        "data": {
+          "flow_temp_entity": "Flow temperature sensor",
+          "detection_mode": "Temperature detection mode",
+          "power_entity": "Power sensor (optional)",
+          "power_mode": "Power sensor usage"
+        }
+      },
+      "thresholds": {
+        "title": "Update detection thresholds",
+        "data": {
+          "temp_on": "Start temperature (≥)",
+          "temp_off": "Stop temperature (≤)",
+          "delta_rise": "Temperature rise to trigger start (ΔT)",
+          "delta_fall": "Temperature drop to trigger stop (ΔT)",
+          "setpoint_entity": "Flow temperature setpoint sensor",
+          "setpoint_offset_on": "Offset above setpoint for start",
+          "setpoint_offset_off": "Offset below setpoint for stop",
+          "power_on_w": "Power threshold for start (W / ΔW)",
+          "power_off_w": "Power threshold for stop (W / ΔW)",
+          "dhw_enabled": "Classify Domestic Hot Water (DHW) cycles",
+          "dhw_temp_threshold": "DHW temperature threshold (≥)",
+          "min_pause_minutes": "Minimum pause between cycles (debounce)"
+        }
+      }
+    },
+    "error": {
+      "sensor_required": "Please select at least a flow temperature or a power sensor.",
+      "flow_temp_required": "A flow temperature sensor is required for this mode.",
+      "power_entity_required": "Please select a power sensor or set power usage to 'Disabled'.",
+      "temp_on_must_exceed_off": "Start temperature must be higher than stop temperature.",
+      "power_on_must_exceed_off": "Start power threshold must be higher than stop power threshold."
+    }
+  },
+  "selector": {
+    "detection_mode": {
+      "options": {
+        "hysteresis": "Fixed hysteresis (Start ≥ X °C / Stop ≤ Y °C)",
+        "delta": "Dynamic delta (Rise / Drop ΔT — seasonal)",
+        "setpoint": "Relative to flow temperature setpoint"
+      }
+    },
+    "power_mode": {
+      "options": {
+        "none": "Disabled (temperature only)",
+        "house_total": "Total house power (sensor fusion for exact duration)",
+        "dedicated": "Dedicated heat pump power meter (primary trigger)"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "running": {
+        "name": "Running"
+      }
+    },
+    "sensor": {
+      "starts_total": {
+        "name": "Starts total"
+      },
+      "heating_starts_total": {
+        "name": "Heating starts total"
+      },
+      "dhw_starts_total": {
+        "name": "Hot water starts total"
+      },
+      "starts_today": {
+        "name": "Starts today"
+      },
+      "heating_starts_today": {
+        "name": "Heating starts today"
+      },
+      "dhw_starts_today": {
+        "name": "Hot water starts today"
+      },
+      "mode": {
+        "name": "Operating mode",
+        "state": {
+          "idle": "Idle",
+          "heating": "Heating",
+          "dhw": "Hot water"
+        }
+      },
+      "last_cycle_duration": {
+        "name": "Last cycle duration"
+      },
+      "last_start_time": {
+        "name": "Last start"
+      }
+    }
+  }
+}

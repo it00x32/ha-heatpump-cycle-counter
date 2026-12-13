@@ -1,0 +1,12 @@
+{
+  "domain": "heatpump_cycle_counter",
+  "name": "Heat Pump Cycle Counter",
+  "codeowners": ["@it00x32"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/it00x32/ha-heatpump-cycle-counter",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/it00x32/ha-heatpump-cycle-counter/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

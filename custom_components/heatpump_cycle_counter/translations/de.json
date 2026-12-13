@@ -1,0 +1,137 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Wärmepumpen-Startzähler",
+        "description": "Wähle den Vorlauftemperatur-Sensor und optional einen Leistungssensor zur Erkennung der Kompressor-Starts.",
+        "data": {
+          "name": "Name",
+          "flow_temp_entity": "Vorlauftemperatur-Sensor",
+          "detection_mode": "Temperatur-Erkennungsmodus",
+          "power_entity": "Leistungssensor (optional)",
+          "power_mode": "Verwendung des Leistungssensors"
+        }
+      },
+      "thresholds": {
+        "title": "Schwellwerte konfigurieren",
+        "description": "Lege die Schwellwerte für Start-/Stopp-Erkennung und Warmwasser-Klassifizierung fest.",
+        "data": {
+          "temp_on": "Einschalttemperatur (≥)",
+          "temp_off": "Ausschalttemperatur (≤)",
+          "delta_rise": "Temperaturanstieg für Start (ΔT)",
+          "delta_fall": "Temperaturabfall für Stopp (ΔT)",
+          "setpoint_entity": "Vorlauf-Sollwert-Sensor",
+          "setpoint_offset_on": "Offset über Sollwert für Start",
+          "setpoint_offset_off": "Offset unter Sollwert für Stopp",
+          "power_on_w": "Leistungsschwelle für Start (W / ΔW)",
+          "power_off_w": "Leistungsschwelle für Stopp (W / ΔW)",
+          "dhw_enabled": "Warmwasser-Takte separat erkennen",
+          "dhw_temp_threshold": "Warmwasser-Temperaturschwelle (≥)",
+          "min_pause_minutes": "Mindestpause zwischen Takten (Entprellzeit)"
+        }
+      }
+    },
+    "error": {
+      "sensor_required": "Bitte mindestens einen Vorlauftemperatur- oder Leistungssensor auswählen.",
+      "flow_temp_required": "Für diesen Modus wird ein Vorlauftemperatur-Sensor benötigt.",
+      "power_entity_required": "Bitte einen Leistungssensor wählen oder die Leistungsnutzung deaktivieren.",
+      "temp_on_must_exceed_off": "Die Einschalttemperatur muss höher als die Ausschalttemperatur sein.",
+      "power_on_must_exceed_off": "Die Einschalt-Leistungsschwelle muss höher als die Ausschalt-Schwelle sein."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Wärmepumpen-Startzähler konfigurieren",
+        "description": "Quell-Sensoren und Erkennungsmodi anpassen.",
+        "data": {
+          "flow_temp_entity": "Vorlauftemperatur-Sensor",
+          "detection_mode": "Temperatur-Erkennungsmodus",
+          "power_entity": "Leistungssensor (optional)",
+          "power_mode": "Verwendung des Leistungssensors"
+        }
+      },
+      "thresholds": {
+        "title": "Schwellwerte anpassen",
+        "data": {
+          "temp_on": "Einschalttemperatur (≥)",
+          "temp_off": "Ausschalttemperatur (≤)",
+          "delta_rise": "Temperaturanstieg für Start (ΔT)",
+          "delta_fall": "Temperaturabfall für Stopp (ΔT)",
+          "setpoint_entity": "Vorlauf-Sollwert-Sensor",
+          "setpoint_offset_on": "Offset über Sollwert für Start",
+          "setpoint_offset_off": "Offset unter Sollwert für Stopp",
+          "power_on_w": "Leistungsschwelle für Start (W / ΔW)",
+          "power_off_w": "Leistungsschwelle für Stopp (W / ΔW)",
+          "dhw_enabled": "Warmwasser-Takte separat erkennen",
+          "dhw_temp_threshold": "Warmwasser-Temperaturschwelle (≥)",
+          "min_pause_minutes": "Mindestpause zwischen Takten (Entprellzeit)"
+        }
+      }
+    },
+    "error": {
+      "sensor_required": "Bitte mindestens einen Vorlauftemperatur- oder Leistungssensor auswählen.",
+      "flow_temp_required": "Für diesen Modus wird ein Vorlauftemperatur-Sensor benötigt.",
+      "power_entity_required": "Bitte einen Leistungssensor wählen oder die Leistungsnutzung deaktivieren.",
+      "temp_on_must_exceed_off": "Die Einschalttemperatur muss höher als die Ausschalttemperatur sein.",
+      "power_on_must_exceed_off": "Die Einschalt-Leistungsschwelle muss höher als die Ausschalt-Schwelle sein."
+    }
+  },
+  "selector": {
+    "detection_mode": {
+      "options": {
+        "hysteresis": "Feste Hysterese (Start ≥ X °C / Stopp ≤ Y °C)",
+        "delta": "Dynamisches Delta (Anstieg/Abfall ΔT – ganzjährig)",
+        "setpoint": "Relativ zum Vorlauf-Sollwert"
+      }
+    },
+    "power_mode": {
+      "options": {
+        "none": "Deaktiviert (nur Temperatur)",
+        "house_total": "Gesamt-Hausverbrauch (Sensor-Fusion für exakte Laufzeit)",
+        "dedicated": "Dedizierter WP-Leistungszähler (primärer Trigger)"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "running": {
+        "name": "Aktiv"
+      }
+    },
+    "sensor": {
+      "starts_total": {
+        "name": "Starts gesamt"
+      },
+      "heating_starts_total": {
+        "name": "Heiz-Starts gesamt"
+      },
+      "dhw_starts_total": {
+        "name": "Warmwasser-Starts gesamt"
+      },
+      "starts_today": {
+        "name": "Starts heute"
+      },
+      "heating_starts_today": {
+        "name": "Heiz-Starts heute"
+      },
+      "dhw_starts_today": {
+        "name": "Warmwasser-Starts heute"
+      },
+      "mode": {
+        "name": "Betriebsmodus",
+        "state": {
+          "idle": "Standby",
+          "heating": "Heizen",
+          "dhw": "Warmwasser"
+        }
+      },
+      "last_cycle_duration": {
+        "name": "Letzte Taktlaufzeit"
+      },
+      "last_start_time": {
+        "name": "Letzter Start"
+      }
+    }
+  }
+}

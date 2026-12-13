@@ -1,0 +1,48 @@
+reset_counters:
+  name: Reset counters
+  description: Reset all cycle start counters (total and today) to zero.
+  fields:
+    entry_id:
+      name: Config Entry ID
+      description: Optional config entry ID to target a specific heat pump instance.
+      required: false
+      selector:
+        text:
+
+set_counters:
+  name: Set counters
+  description: Manually adjust total start counter values (e.g. to match the heat pump display).
+  fields:
+    entry_id:
+      name: Config Entry ID
+      description: Optional config entry ID to target a specific heat pump instance.
+      required: false
+      selector:
+        text:
+    starts_total:
+      name: Total starts
+      description: New value for total starts.
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 1000000
+          mode: box
+    heating_starts_total:
+      name: Heating starts (total)
+      description: New value for total heating starts.
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 1000000
+          mode: box
+    dhw_starts_total:
+      name: DHW starts (total)
+      description: New value for total domestic hot water starts.
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 1000000
+          mode: box
