@@ -129,12 +129,15 @@ class HeatPumpCycleDetector:
         return elapsed >= self.config.min_pause_minutes * 60
 
     def _estimate_house_baseline(self, now: datetime) -> float | None:
-        """Estimate idle house baseload using 20th percentile of recent 2h power."""
-        cutoff = now - timedelta(hours=2)
+        """Estimate idle house baseload using 20th percentile of recent 4h idle power."""
+        cutoff = now - timedelta(hours=4)
         while self.state._power_window and self.state._power_window[0][0] < cutoff:
             self.state._power_window.popleft()
         if not self.state._power_window:
-            return None
+            return self.state._power_baseline_w
+        # Freeze baseline while a cycle is running so compressor load never contaminates it
+        if self.state.is_running and self.state._power_baseline_w is not None:
+            return self.state._power_baseline_w
         values = sorted(val for _, val in self.state._power_window)
         idx = max(0, int(len(values) * 0.2) - 1)
         self.state._power_baseline_w = values[idx]
@@ -214,6 +217,11 @@ class HeatPumpCycleDetector:
         if self.state.current_cycle_start is not None:
             if end_ts < self.state.current_cycle_start:
                 end_ts = now
+            raw_dur_min = (now - self.state.current_cycle_start).total_seconds() / 60.0
+            refined_dur_min = (end_ts - self.state.current_cycle_start).total_seconds() / 60.0
+            # Guard against implausibly short refined durations caused by brief power dips
+            if refined_end is not None and refined_dur_min < 5.0 and raw_dur_min >= 10.0:
+                end_ts = now
             dur_min = max(0.0, (end_ts - self.state.current_cycle_start).total_seconds() / 60.0)
             dur_rounded = round(dur_min, 1)
             self.state.last_cycle_duration_min = dur_rounded
@@ -254,7 +262,18 @@ class HeatPumpCycleDetector:
             return False
 
         if self.config.power_mode == POWER_MODE_HOUSE_TOTAL:
-            self.state._power_window.append((now, power_w))
+            # Downsample to at most 1 sample/min so high-frequency smart meters don't overflow the window
+            if (
+                not self.state.is_running
+                and (
+                    not self.state._power_window
+                    or (now - self.state._power_window[-1][0]).total_seconds() >= 60
+                )
+            ):
+                self.state._power_window.append((now, power_w))
+            elif not self.state._power_window:
+                self.state._power_window.append((now, power_w))
+
             baseline = self._estimate_house_baseline(now)
             if baseline is None:
                 return False
@@ -265,7 +284,12 @@ class HeatPumpCycleDetector:
                     self.state._power_elevated_since = now
                 self.state._power_dropped_at = None
             elif delta_w <= self.config.power_off_w:
-                if self.state.is_running and self.state._power_dropped_at is None:
+                if (
+                    self.state.is_running
+                    and self.state._power_dropped_at is None
+                    and self.state.current_cycle_start is not None
+                    and (now - self.state.current_cycle_start) >= timedelta(minutes=5)
+                ):
                     self.state._power_dropped_at = now
                 self.state._power_elevated_since = None
             return False
@@ -391,6 +415,9 @@ class HeatPumpCycleDetector:
                 ts = datetime.fromisoformat(end_raw)
                 dur = float(dur_raw)  # type: ignore[arg-type]
             except (ValueError, TypeError):
+                continue
+            # Filter out bogus 0.0 / <1.0 min artifacts from earlier versions
+            if dur < 1.0:
                 continue
             restored.append((ts, dur))
         if restored:

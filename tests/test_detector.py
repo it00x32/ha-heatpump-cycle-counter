@@ -242,6 +242,43 @@ class TestHeatPumpCycleDetector(unittest.TestCase):
         self.assertEqual(det2.state.avg_cycle_duration_24h_min, 40.0)
         self.assertEqual(det2.state.avg_cycle_duration_7d_min, 46.7)
 
+    def test_high_frequency_house_power_does_not_corrupt_baseline(self) -> None:
+        """Regression test for v1.1.1: 5-second smart meter updates must not poison baseline."""
+        det = HeatPumpCycleDetector(
+            DetectorConfig(
+                detection_mode=DETECTION_MODE_DELTA,
+                delta_rise=2.0,
+                delta_fall=2.0,
+                power_mode=POWER_MODE_HOUSE_TOTAL,
+                power_on_w=700.0,
+                power_off_w=300.0,
+            )
+        )
+        # 20 minutes of idle at 300 W, updated every 5 seconds (240 samples!)
+        for sec in range(0, 20 * 60, 5):
+            det.update_power(300.0, self.t0 + timedelta(seconds=sec))
+        det.update_temperature(25.5, self.t0 + timedelta(minutes=20))
+
+        # Heat pump runs for 50 minutes (t+20..t+70) at 1350 W, updated every 5 seconds (600 samples!)
+        for sec in range(20 * 60, 70 * 60, 5):
+            ts = self.t0 + timedelta(seconds=sec)
+            det.update_power(1350.0, ts)
+            if sec == 40 * 60:
+                # Cloud temp poll confirms start 20 min after power rose
+                det.update_temperature(32.5, ts)
+
+        self.assertTrue(det.state.is_running)
+        self.assertEqual(det.state.current_cycle_start, self.t0 + timedelta(minutes=20))
+
+        # Heat pump stops at t+70 (back to 300 W), cloud temp polls at t+85
+        for sec in range(70 * 60, 85 * 60 + 1, 5):
+            det.update_power(300.0, self.t0 + timedelta(seconds=sec))
+        det.update_temperature(26.0, self.t0 + timedelta(minutes=85))
+
+        self.assertFalse(det.state.is_running)
+        self.assertEqual(det.state.last_cycle_duration_min, 50.0)
+        self.assertEqual(det.state.avg_cycle_duration_24h_min, 50.0)
+
 
 if __name__ == "__main__":
     unittest.main()
